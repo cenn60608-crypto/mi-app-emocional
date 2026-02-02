@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Exprésate</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0b0b10, #1a0f1f);
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+      color: #eee;
+    }
+
+    .app {
+      background: #120914;
+      width: 390px;
+      padding: 20px;
+      border-radius: 22px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.7);
+    }
+
+    .profile {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .profile img {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #7b2ff7;
+    }
+
+    .profile h2 {
+      margin: 10px 0 5px;
+      color: #c084fc;
+    }
+
+    .profile p {
+      font-size: 13px;
+      color: #d1c4e9;
+    }
+
+    input, textarea, select, button {
+      width: 100%;
+      margin-top: 8px;
+      padding: 9px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      box-sizing: border-box;
+    }
+
+    input, textarea, select {
+      background: #1e1124;
+      color: #eee;
+    }
+
+    textarea {
+      resize: none;
+      height: 65px;
+    }
+
+    button {
+      background: linear-gradient(135deg, #6a0572, #a4508b);
+      color: white;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .post {
+      background: #1b0f20;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid #2a1530;
+      position: relative;
+    }
+
+    .delete {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      cursor: pointer;
+      color: #ff6b6b;
+    }
+
+    img, video {
+      width: 100%;
+      margin-top: 10px;
+      border-radius: 12px;
+    }
+
+    .like-btn {
+      background: linear-gradient(135deg, #7b2ff7, #b5179e);
+      margin-top: 8px;
+    }
+
+    .comment {
+      background: #2a1530;
+      margin-top: 6px;
+      padding: 7px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #e0d7ff;
+    }
+
+    .private {
+      font-size: 11px;
+      color: #aaa;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <!-- PERFIL -->
+  <div class="profile">
+    <img id="profilePic" src="" alt="perfil">
+    <input type="file" id="profileImg" accept="image/*">
+    <input id="profileName" placeholder="Nombre o alias">
+    <input id="profileBio" placeholder="Tu bio">
+    <button onclick="guardarPerfil()">Guardar perfil</button>
+  </div>
+
+  <!-- PUBLICAR -->
+  <textarea id="texto" placeholder="¿Qué llevas guardado hoy?"></textarea>
+
+  <select id="emocion">
+    <option value="🖤">Vacía</option>
+    <option value="🥀">Triste</option>
+    <option value="😐">Neutral</option>
+    <option value="✨">Inspirada</option>
+    <option value="🔥">Intensa</option>
+  </select>
+
+  <input type="file" id="media" accept="image/*,video/*">
+
+  <select id="privado">
+    <option value="publico">Público</option>
+    <option value="privado">Privado</option>
+  </select>
+
+  <button onclick="publicar()">Publicar</button>
+
+  <div id="feed"></div>
+</div>
+
+<script>
+  const textoInput = document.getElementById("texto");
+  const emocion = document.getElementById("emocion");
+  const privado = document.getElementById("privado");
+  const mediaInput = document.getElementById("media");
+  const feed = document.getElementById("feed");
+
+  const profilePic = document.getElementById("profilePic");
+  const profileImg = document.getElementById("profileImg");
+  const profileName = document.getElementById("profileName");
+  const profileBio = document.getElementById("profileBio");
+
+  let posts = JSON.parse(localStorage.getItem("posts")) || [];
+  let perfil = JSON.parse(localStorage.getItem("perfil")) || {};
+
+  cargarPerfil();
+  mostrar();
+
+  function guardarPerfil() {
+    if (profileImg.files[0]) {
+      perfil.foto = URL.createObjectURL(profileImg.files[0]);
+    }
+    perfil.nombre = profileName.value;
+    perfil.bio = profileBio.value;
+    localStorage.setItem("perfil", JSON.stringify(perfil));
+    cargarPerfil();
+  }
+
+  function cargarPerfil() {
+    if (perfil.foto) profilePic.src = perfil.foto;
+    if (perfil.nombre) profileName.value = perfil.nombre;
+    if (perfil.bio) profileBio.value = perfil.bio;
+  }
+
+  function publicar() {
+    const texto = textoInput.value;
+    const archivo = mediaInput.files[0];
+    if (texto === "" && !archivo) return;
+
+    let mediaURL = "";
+    let mediaTipo = "";
+
+    if (archivo) {
+      mediaURL = URL.createObjectURL(archivo);
+      mediaTipo = archivo.type.startsWith("image") ? "img" : "video";
+    }
+
+    posts.unshift({
+      texto,
+      emocion: emocion.value,
+      privado: privado.value,
+      mediaURL,
+      mediaTipo,
+      likes: 0,
+      comentarios: []
+    });
+
+    localStorage.setItem("posts", JSON.stringify(posts));
+    textoInput.value = "";
+    mediaInput.value = "";
+    mostrar();
+  }
+
+  function borrar(i) {
+    posts.splice(i, 1);
+    localStorage.setItem("posts", JSON.stringify(posts));
+    mostrar();
+  }
+
+  function like(i) {
+    posts[i].likes++;
+    localStorage.setItem("posts", JSON.stringify(posts));
+    mostrar();
+  }
+
+  function comentar(i) {
+    const input = document.getElementById("comment-" + i);
+    if (input.value === "") return;
+    posts[i].comentarios.push(input.value);
+    localStorage.setItem("posts", JSON.stringify(posts));
+    input.value = "";
+    mostrar();
+  }
+
+  function mostrar() {
+    feed.innerHTML = "";
+    posts.forEach((p, i) => {
+      let mediaHTML = "";
+      if (p.mediaTipo === "img") mediaHTML = `<img src="${p.mediaURL}">`;
+      if (p.mediaTipo === "video") mediaHTML = `<video src="${p.mediaURL}" controls></video>`;
+
+      let comentariosHTML = "";
+      p.comentarios.forEach(c => {
+        comentariosHTML += `<div class="comment">💬 ${c}</div>`;
+      });
+
+      feed.innerHTML += `
+        <div class="post">
+          <span class="delete" onclick="borrar(${i})">🗑️</span>
+          <b>${perfil.nombre || "Usuario"}</b> ${p.emocion}
+          <p>${p.texto}</p>
+          ${mediaHTML}
+          <button class="like-btn" onclick="like(${i})">❤️ ${p.likes}</button>
+
+          <input id="comment-${i}" placeholder="Comenta algo…">
+          <button onclick="comentar(${i})">Comentar</button>
+
+          ${comentariosHTML}
+          <div class="private">${p.privado === "privado" ? "🔒 Privado" : "🌍 Público"}</div>
+        </div>
+      `;
+    });
+  }
+</script>
+
+</body>
+</html>
